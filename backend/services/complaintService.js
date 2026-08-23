@@ -1,0 +1,269 @@
+const { query, queryOne, isMysql } = require('../config/db');
+const { HttpError } = require('../utils/http');
+const { CATEGORIES, PRIORITIES, STATUSES } = require('../config/constants');
+
+function mapComplaint(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    complaintNumber: row.complaint_number,
+    userId: row.user_id,
+    departmentId: row.department_id,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    priority: row.priority,
+    status: row.status,
+    attachmentUrl: row.attachment_url && row.attachment_url.startsWith('/uploads/')
+      ? `/api/complaints/${row.id}/attachment`
+      : row.attachment_url,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    userName: row.user_name || undefined,
+    userEmail: row.user_email || undefined,
+    departmentName: row.department_name || undefined,
+    departmentCode: row.department_code || undefined
+  };
+}
+
+function mapComment(row) {
+  return {
+    id: row.id,
+    complaintId: row.complaint_id,
+    userId: row.user_id,
+    comment: row.comment,
+    createdAt: row.created_at,
+    author: row.author_name,
+    authorRole: row.author_role
+  };
+}
+
+async function nextComplaintNumber() {
+  const year = new Date().getFullYear();
+  const prefix = `GRV-${year}-`;
+  const row = await queryOne(
+    'SELECT complaint_number FROM complaints WHERE complaint_number LIKE ? ORDER BY complaint_number DESC LIMIT 1',
+    [`${prefix}%`]
+  );
+  let seq = 1;
+  if (row && row.complaint_number) {
+    const n = parseInt(String(row.complaint_number).slice(-5), 10);
+    if (!Number.isNaN(n)) seq = n + 1;
+  }
+  return `${prefix}${String(seq).padStart(5, '0')}`;
+}
+
+const LIST_SQL = `
+  SELECT c.*, u.name AS user_name, u.email AS user_email,
+         d.name AS department_name, d.code AS department_code
+  FROM complaints c
+  JOIN users u ON u.id = c.user_id
+  LEFT JOIN departments d ON d.id = c.department_id
+`;
+
+function assertCanView(user, complaint) {
+  if (!complaint) throw new HttpError(404, 'Complaint not found');
+  if (user.role === 'ADMIN') return;
+  if (Number(complaint.user_id) !== Number(user.id)) {
+    throw new HttpError(403, 'You are not authorized to access this complaint');
+  }
+}
+
+async function listComplaints(user, filters = {}) {
+  const where = [];
+  const params = [];
+  if (user.role !== 'ADMIN') {
+    where.push('c.user_id = ?');
+    params.push(user.id);
+  }
+  if (filters.status) {
+    if (!STATUSES.includes(filters.status)) throw new HttpError(400, 'Invalid status');
+    where.push('c.status = ?');
+    params.push(filters.status);
+  }
+  if (filters.priority) {
+    if (!PRIORITIES.includes(filters.priority)) throw new HttpError(400, 'Invalid priority');
+    where.push('c.priority = ?');
+    params.push(filters.priority);
+  }
+  if (filters.category) {
+    if (!CATEGORIES.includes(filters.category)) throw new HttpError(400, 'Invalid category');
+    where.push('c.category = ?');
+    params.push(filters.category);
+  }
+  if (filters.department_id) {
+    where.push('c.department_id = ?');
+    params.push(filters.department_id);
+  }
+  if (filters.q) {
+    where.push('(c.complaint_number LIKE ? OR c.title LIKE ?)');
+    const like = `%${filters.q}%`;
+    params.push(like, like);
+  }
+  const sql = LIST_SQL + (where.length ? ` WHERE ${where.join(' AND ')}` : '') + ' ORDER BY c.updated_at DESC';
+  const rows = await query(sql, params);
+  return rows.map(mapComplaint);
+}
+
+async function getComplaintEntity(id) {
+  if (!id || Number.isNaN(Number(id))) throw new HttpError(400, 'Invalid complaint ID');
+  return queryOne(LIST_SQL + ' WHERE c.id = ?', [id]);
+}
+
+async function getComplaintForUser(user, id) {
+  const row = await getComplaintEntity(id);
+  assertCanView(user, row);
+  const comments = await query(
+    `SELECT cc.*, u.name AS author_name, u.role AS author_role
+     FROM complaint_comments cc
+     JOIN users u ON u.id = cc.user_id
+     WHERE cc.complaint_id = ?
+     ORDER BY cc.created_at ASC`,
+    [id]
+  );
+  return { ...mapComplaint(row), comments: comments.map(mapComment) };
+}
+
+async function getAttachmentForUser(user, id) {
+  const row = await getComplaintEntity(id);
+  assertCanView(user, row);
+  return row.attachment_url;
+}
+
+async function createComplaint(user, body, attachmentUrl) {
+  const title = String(body.title || '').trim();
+  const description = String(body.description || '').trim();
+  const category = body.category;
+  const priority = body.priority || 'MEDIUM';
+  if (!title) throw new HttpError(400, 'Title is required');
+  if (!description) throw new HttpError(400, 'Description is required');
+  if (title.length > 200) throw new HttpError(400, 'Title must be 200 characters or fewer');
+  if (description.length > 10000) throw new HttpError(400, 'Description must be 10,000 characters or fewer');
+  if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Invalid category');
+  if (!PRIORITIES.includes(priority)) throw new HttpError(400, 'Invalid priority');
+
+  let departmentId = body.department_id || body.departmentId || null;
+  if (departmentId === '') departmentId = null;
+  if (departmentId) {
+    const dept = await queryOne('SELECT id FROM departments WHERE id = ?', [departmentId]);
+    if (!dept) throw new HttpError(400, 'Invalid department');
+  }
+
+  const number = await nextComplaintNumber();
+  const result = await query(
+    `INSERT INTO complaints
+      (complaint_number, user_id, department_id, title, description, category, priority, status, attachment_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'OPEN', ?)`,
+    [number, user.id, departmentId, title, description, category, priority, attachmentUrl || null]
+  );
+  return getComplaintForUser(user, result.insertId);
+}
+
+async function updateStatus(user, id, status) {
+  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can change complaint status');
+  if (!STATUSES.includes(status)) throw new HttpError(400, 'Invalid status');
+  const row = await getComplaintEntity(id);
+  if (!row) throw new HttpError(404, 'Complaint not found');
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(`UPDATE complaints SET status = ?, updated_at = ${stamp} WHERE id = ?`, [status, id]);
+  return getComplaintForUser(user, id);
+}
+
+async function updatePriority(user, id, priority) {
+  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can change complaint priority');
+  if (!PRIORITIES.includes(priority)) throw new HttpError(400, 'Invalid priority');
+  const row = await getComplaintEntity(id);
+  if (!row) throw new HttpError(404, 'Complaint not found');
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(`UPDATE complaints SET priority = ?, updated_at = ${stamp} WHERE id = ?`, [priority, id]);
+  return getComplaintForUser(user, id);
+}
+
+async function updateComplaint(user, id, body) {
+  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can update complaints');
+  const row = await getComplaintEntity(id);
+  if (!row) throw new HttpError(404, 'Complaint not found');
+  const title = body.title != null ? String(body.title).trim() : row.title;
+  const description = body.description != null ? String(body.description).trim() : row.description;
+  const category = body.category || row.category;
+  const priority = body.priority || row.priority;
+  const status = body.status || row.status;
+  let departmentId = body.department_id != null ? body.department_id : row.department_id;
+  if (departmentId === '') departmentId = null;
+  if (!title || !description) throw new HttpError(400, 'Title and description are required');
+  if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Invalid category');
+  if (!PRIORITIES.includes(priority)) throw new HttpError(400, 'Invalid priority');
+  if (!STATUSES.includes(status)) throw new HttpError(400, 'Invalid status');
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(
+    `UPDATE complaints SET title = ?, description = ?, category = ?, priority = ?, status = ?, department_id = ?, updated_at = ${stamp} WHERE id = ?`,
+    [title, description, category, priority, status, departmentId, id]
+  );
+  return getComplaintForUser(user, id);
+}
+
+async function addComment(user, id, text) {
+  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can add comments');
+  const comment = String(text || '').trim();
+  if (comment.length < 3) throw new HttpError(400, 'Comment is required');
+  if (comment.length > 5000) throw new HttpError(400, 'Comment must be 5,000 characters or fewer');
+  const row = await getComplaintEntity(id);
+  if (!row) throw new HttpError(404, 'Complaint not found');
+  await query('INSERT INTO complaint_comments (complaint_id, user_id, comment) VALUES (?, ?, ?)', [id, user.id, comment]);
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(`UPDATE complaints SET updated_at = ${stamp} WHERE id = ?`, [id]);
+  return getComplaintForUser(user, id);
+}
+
+async function deleteComplaint(user, id) {
+  const row = await getComplaintEntity(id);
+  if (!row) throw new HttpError(404, 'Complaint not found');
+  if (user.role !== 'ADMIN' && Number(row.user_id) !== Number(user.id)) {
+    throw new HttpError(403, 'You are not authorized to delete this complaint');
+  }
+  if (user.role !== 'ADMIN' && row.status !== 'OPEN') {
+    throw new HttpError(403, 'Users may only delete complaints that are still OPEN');
+  }
+  await query('DELETE FROM complaints WHERE id = ?', [id]);
+  return row.attachment_url;
+}
+
+async function adminStats() {
+  const counts = await queryOne(`
+    SELECT COUNT(*) AS total,
+      SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END) AS open,
+      SUM(CASE WHEN status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress,
+      SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) AS resolved,
+      SUM(CASE WHEN status = 'CLOSED' THEN 1 ELSE 0 END) AS closed,
+      SUM(CASE WHEN priority = 'HIGH' THEN 1 ELSE 0 END) AS high_priority
+    FROM complaints
+  `);
+  return {
+    total: Number(counts.total || 0),
+    open: Number(counts.open || 0),
+    inProgress: Number(counts.in_progress || 0),
+    resolved: Number(counts.resolved || 0),
+    closed: Number(counts.closed || 0),
+    highPriority: Number(counts.high_priority || 0)
+  };
+}
+
+async function listDepartments() {
+  const rows = await query('SELECT id, name, code FROM departments ORDER BY name');
+  return rows;
+}
+
+module.exports = {
+  listComplaints,
+  getComplaintForUser,
+  getAttachmentForUser,
+  createComplaint,
+  updateStatus,
+  updatePriority,
+  updateComplaint,
+  addComment,
+  deleteComplaint,
+  adminStats,
+  listDepartments,
+  mapComplaint
+};
