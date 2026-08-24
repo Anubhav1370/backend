@@ -25,6 +25,20 @@ function sqliteSchema() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       FOREIGN KEY (department_id) REFERENCES departments(id)
     );
+    CREATE TABLE IF NOT EXISTS staff_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      department_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      designation TEXT NOT NULL,
+      phone TEXT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (department_id) REFERENCES departments(id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_staff_department_id ON staff_members(department_id);
+    CREATE INDEX IF NOT EXISTS idx_staff_is_active ON staff_members(is_active);
     CREATE TABLE IF NOT EXISTS complaints (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       complaint_number TEXT NOT NULL UNIQUE,

@@ -37,6 +37,26 @@ CREATE TABLE IF NOT EXISTS users (
     ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS staff_members (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  department_id INT UNSIGNED NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  designation VARCHAR(100) NOT NULL,
+  phone VARCHAR(30) NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_staff_email (email),
+  KEY idx_staff_department_id (department_id),
+  KEY idx_staff_is_active (is_active),
+  CONSTRAINT fk_staff_department
+    FOREIGN KEY (department_id) REFERENCES departments(id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS complaints (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   complaint_number VARCHAR(24) NOT NULL,

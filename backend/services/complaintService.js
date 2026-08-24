@@ -238,13 +238,15 @@ async function adminStats() {
       SUM(CASE WHEN priority = 'HIGH' THEN 1 ELSE 0 END) AS high_priority
     FROM complaints
   `);
+  const staffService = require('./staffService');
   return {
     total: Number(counts.total || 0),
     open: Number(counts.open || 0),
     inProgress: Number(counts.in_progress || 0),
     resolved: Number(counts.resolved || 0),
     closed: Number(counts.closed || 0),
-    highPriority: Number(counts.high_priority || 0)
+    highPriority: Number(counts.high_priority || 0),
+    activeStaff: await staffService.countStaff()
   };
 }
 

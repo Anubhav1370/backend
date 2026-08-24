@@ -43,3 +43,15 @@ export function getMeta() {
 export function getAdminStats() {
   return API.get('/admin/stats');
 }
+
+export function listStaff(params) {
+  return API.get('/admin/staff', { params });
+}
+
+export function createStaff(body) {
+  return API.post('/admin/staff', body);
+}
+
+export function setStaffActive(id, active) {
+  return API.patch(`/admin/staff/${id}`, { active });
+}

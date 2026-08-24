@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, Row, Col, Card, Table, Badge, Button, Form, Spinner, Alert } from 'react-bootstrap';
 import * as complaintService from '../services/complaintService';
+import StaffDirectory from '../components/StaffDirectory';
 import { STATUS_LABEL, statusVariant, priorityVariant, formatDate, STATUSES, PRIORITIES, CATEGORIES } from '../portal';
 
 function Stat({ label, value, tone }) {
@@ -63,6 +64,7 @@ export default function AdminDashboard() {
           <Stat label="In Progress" value={stats?.inProgress} tone="#0d6efd" />
           <Stat label="Resolved" value={stats?.resolved} tone="#198754" />
           <Stat label="High Priority" value={stats?.highPriority} tone="#b02a37" />
+          <Stat label="Active Staff" value={stats?.activeStaff} tone="#6f42c1" />
         </Row>
       )}
       <Card className="border-0 shadow-sm">
@@ -127,6 +129,7 @@ export default function AdminDashboard() {
           )}
         </Card.Body>
       </Card>
+      <StaffDirectory departments={departments} />
     </Container>
   );
 }

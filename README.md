@@ -1,6 +1,6 @@
 # Complaint & Service Request Management Portal
 
-Web portal for students and staff to file, track, and resolve complaints. Users manage their own requests. Administrators review everything, update status and priority, and leave comments.
+Web portal for users to file and track complaints and for administrators to manage the full resolution workflow. The repository includes realistic demo data, a zero-setup SQLite database, and an optional MySQL configuration.
 
 ## Features
 
@@ -10,11 +10,13 @@ Web portal for students and staff to file, track, and resolve complaints. Users 
 - Unique complaint numbers (`GRV-2026-00001`)
 - User dashboard with filters (status, priority, category, department)
 - Admin dashboard with live statistics and search/filters
+- Admin-managed department staff directory with activate/deactivate controls
 - Status workflow: OPEN → IN_PROGRESS → RESOLVED → CLOSED
 - Priority: LOW, MEDIUM, HIGH
 - Administrator comments stored in `complaint_comments`
 - Optional file attachments protected by the same JWT ownership checks as complaint details
 - Ownership checks on every complaint API
+- Presentation-ready home page with process guidance, departments, FAQs, and calls to action
 
 ## Technology stack
 
@@ -53,12 +55,13 @@ ai-prompt/
 
 ## Database design
 
-Tables: `users`, `departments`, `complaints`, `complaint_comments`.
+Tables: `users`, `departments`, `staff_members`, `complaints`, `complaint_comments`.
 
 Relationships:
 
 - users 1 → many complaints
 - departments 1 → many complaints
+- departments 1 → many staff_members
 - complaints 1 → many complaint_comments
 - users 1 → many complaint_comments
 
@@ -82,6 +85,7 @@ See `database/schema.sql` for keys, foreign keys, and indexes.
 | Change status / priority | No | Yes |
 | Add comments | No | Yes |
 | Admin statistics | No | Yes |
+| View and maintain department staff | No | Yes |
 
 ## API documentation
 
@@ -101,6 +105,9 @@ See `database/schema.sql` for keys, foreign keys, and indexes.
 | PUT | `/api/complaints/:id/priority` | ADMIN | |
 | POST | `/api/complaints/:id/comments` | ADMIN | |
 | GET | `/api/admin/stats` | ADMIN | live counts |
+| GET | `/api/admin/staff` | ADMIN | search/filter staff directory |
+| POST | `/api/admin/staff` | ADMIN | create a staff directory record |
+| PATCH | `/api/admin/staff/:id` | ADMIN | activate/deactivate a staff member |
 
 Query filters: `status`, `priority`, `category`, `department_id`, `q`.
 
@@ -110,6 +117,8 @@ Query filters: `status`, `priority`, `category`, `department_id`, `q`.
 2. Optional: MySQL 8. Create database from `database/schema.sql`.
 3. Copy `.env.example` to `backend/.env` and set `JWT_SECRET` and DB settings.
 4. On Windows, run `start-all.bat` for dependency installation, sample data, and both development servers.
+
+To rebuild the complete presentation dataset at any time, run `npm run seed:demo` from `backend/`. This intentionally replaces local demo records with 1 admin, 10 users, 28 department staff, 15 complaints, and their timeline comments.
 
 ## Environment variables
 
@@ -134,16 +143,16 @@ Password for all seeded accounts: `Demo@123`
 | Role | Email |
 | --- | --- |
 | ADMIN | admin@egrievance.test |
-| USER | user1@egrievance.test |
-| USER | user2@egrievance.test |
-| USER | user3@egrievance.test |
+| USER | user1@egrievance.test through user10@egrievance.test |
+
+The 15 seeded complaints cover every status, all priority levels, several categories, assigned departments, and three intentionally unassigned requests. Staff directory records are operational contacts and do not create login accounts.
 
 ## Running backend
 
 ```bash
 cd backend
 npm install
-npm run seed
+npm run seed:demo
 npm start
 ```
 
