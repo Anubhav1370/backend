@@ -5,7 +5,6 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const router = express.Router();
 
 router.get('/meta', ctrl.meta);
-router.get('/departments', ctrl.departments);
 
 router.use(requireAuth);
 

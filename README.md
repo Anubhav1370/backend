@@ -194,7 +194,29 @@ App: http://localhost:3000
 
 ## Screenshots
 
-Add images to `screenshots/` if you capture the running UI.
+### Home page
+
+![Portal home page](<screenshots/1homepage.png>)
+
+### Administrator dashboard
+
+![Administrator dashboard](<screenshots/admin main dashboard.png>)
+
+### Staff management
+
+![Department staff management](<screenshots/admin staff manage dashboard.png>)
+
+### Department employee assignment
+
+![Assigned employee complaint](<screenshots/assigned employee complain dashboard.png>)
+
+### User dashboard and complaint details
+
+![User dashboard](<screenshots/user dasboard.png>)
+
+![User complaint details](<screenshots/user seeing details dashboard.png>)
+
+Additional walkthrough screenshots are available in the `screenshots/` directory.
 
 ## AI/Vibe coding tools used
 

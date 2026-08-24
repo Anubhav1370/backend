@@ -30,11 +30,6 @@ exports.meta = asyncHandler(async (req, res) => {
   return ok(res, 'OK', { categories: CATEGORIES, priorities: PRIORITIES, statuses: STATUSES });
 });
 
-exports.departments = asyncHandler(async (req, res) => {
-  const departments = await complaintService.listDepartments();
-  return ok(res, 'OK', { departments });
-});
-
 exports.list = asyncHandler(async (req, res) => {
   const complaints = await complaintService.listComplaints(req.user, req.query);
   return ok(res, 'OK', { complaints });
