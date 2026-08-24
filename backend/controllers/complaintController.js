@@ -85,6 +85,16 @@ exports.addComment = asyncHandler(async (req, res) => {
   return ok(res, 'Comment added successfully', { complaint });
 });
 
+exports.assignableStaff = asyncHandler(async (req, res) => {
+  const staff = await complaintService.listAssignableStaff(req.user, req.params.id);
+  return ok(res, 'OK', { staff });
+});
+
+exports.assignStaff = asyncHandler(async (req, res) => {
+  const complaint = await complaintService.assignStaff(req.user, req.params.id, req.body.staff_id || req.body.staffId);
+  return ok(res, 'Complaint assigned to employee', { complaint });
+});
+
 exports.remove = asyncHandler(async (req, res) => {
   const attachmentPath = await complaintService.deleteComplaint(req.user, req.params.id);
   if (attachmentPath && attachmentPath.startsWith('/uploads/')) {

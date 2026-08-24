@@ -22,7 +22,13 @@ function mapComplaint(row) {
     userName: row.user_name || undefined,
     userEmail: row.user_email || undefined,
     departmentName: row.department_name || undefined,
-    departmentCode: row.department_code || undefined
+    departmentCode: row.department_code || undefined,
+    assignedStaffId: row.assigned_staff_id || null,
+    assignedStaffName: row.assigned_staff_name || undefined,
+    assignedStaffEmail: row.assigned_staff_email || undefined,
+    assignedStaffDesignation: row.assigned_staff_designation || undefined,
+    departmentHeadName: row.department_head_name || undefined,
+    departmentHeadEmail: row.department_head_email || undefined
   };
 }
 
@@ -55,15 +61,22 @@ async function nextComplaintNumber() {
 
 const LIST_SQL = `
   SELECT c.*, u.name AS user_name, u.email AS user_email,
-         d.name AS department_name, d.code AS department_code
+         d.name AS department_name, d.code AS department_code,
+         sm.name AS assigned_staff_name, sm.email AS assigned_staff_email,
+         sm.designation AS assigned_staff_designation, sm.user_id AS assigned_staff_user_id,
+         dh.name AS department_head_name, dh.email AS department_head_email
   FROM complaints c
   JOIN users u ON u.id = c.user_id
   LEFT JOIN departments d ON d.id = c.department_id
+  LEFT JOIN staff_members sm ON sm.id = c.assigned_staff_id
+  LEFT JOIN staff_members dh ON dh.department_id = c.department_id AND dh.is_department_head = 1 AND dh.is_active = 1
 `;
 
 function assertCanView(user, complaint) {
   if (!complaint) throw new HttpError(404, 'Complaint not found');
   if (user.role === 'ADMIN') return;
+  if (user.role === 'DEPARTMENT_HEAD' && Number(complaint.department_id) === Number(user.department_id)) return;
+  if (user.role === 'STAFF' && Number(complaint.assigned_staff_user_id) === Number(user.id)) return;
   if (Number(complaint.user_id) !== Number(user.id)) {
     throw new HttpError(403, 'You are not authorized to access this complaint');
   }
@@ -72,8 +85,14 @@ function assertCanView(user, complaint) {
 async function listComplaints(user, filters = {}) {
   const where = [];
   const params = [];
-  if (user.role !== 'ADMIN') {
+  if (user.role === 'USER') {
     where.push('c.user_id = ?');
+    params.push(user.id);
+  } else if (user.role === 'DEPARTMENT_HEAD') {
+    where.push('c.department_id = ?');
+    params.push(user.department_id);
+  } else if (user.role === 'STAFF') {
+    where.push('sm.user_id = ?');
     params.push(user.id);
   }
   if (filters.status) {
@@ -160,10 +179,13 @@ async function createComplaint(user, body, attachmentUrl) {
 }
 
 async function updateStatus(user, id, status) {
-  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can change complaint status');
   if (!STATUSES.includes(status)) throw new HttpError(400, 'Invalid status');
   const row = await getComplaintEntity(id);
-  if (!row) throw new HttpError(404, 'Complaint not found');
+  assertCanView(user, row);
+  if (!['ADMIN', 'DEPARTMENT_HEAD', 'STAFF'].includes(user.role)) throw new HttpError(403, 'You cannot change complaint status');
+  if (user.role === 'STAFF' && !['IN_PROGRESS', 'RESOLVED'].includes(status)) {
+    throw new HttpError(403, 'Staff can mark assigned work IN PROGRESS or RESOLVED');
+  }
   const stamp = isMysql() ? 'NOW()' : "datetime('now')";
   await query(`UPDATE complaints SET status = ?, updated_at = ${stamp} WHERE id = ?`, [status, id]);
   return getComplaintForUser(user, id);
@@ -190,28 +212,64 @@ async function updateComplaint(user, id, body) {
   const status = body.status || row.status;
   let departmentId = body.department_id != null ? body.department_id : row.department_id;
   if (departmentId === '') departmentId = null;
+  if (departmentId) {
+    const department = await queryOne('SELECT id FROM departments WHERE id = ?', [departmentId]);
+    if (!department) throw new HttpError(400, 'Invalid department');
+  }
   if (!title || !description) throw new HttpError(400, 'Title and description are required');
   if (!CATEGORIES.includes(category)) throw new HttpError(400, 'Invalid category');
   if (!PRIORITIES.includes(priority)) throw new HttpError(400, 'Invalid priority');
   if (!STATUSES.includes(status)) throw new HttpError(400, 'Invalid status');
   const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  const departmentChanged = Number(departmentId || 0) !== Number(row.department_id || 0);
   await query(
-    `UPDATE complaints SET title = ?, description = ?, category = ?, priority = ?, status = ?, department_id = ?, updated_at = ${stamp} WHERE id = ?`,
-    [title, description, category, priority, status, departmentId, id]
+    `UPDATE complaints SET title = ?, description = ?, category = ?, priority = ?, status = ?, department_id = ?,
+      assigned_staff_id = ?, updated_at = ${stamp} WHERE id = ?`,
+    [title, description, category, priority, status, departmentId, departmentChanged ? null : row.assigned_staff_id, id]
   );
   return getComplaintForUser(user, id);
 }
 
 async function addComment(user, id, text) {
-  if (user.role !== 'ADMIN') throw new HttpError(403, 'Only administrators can add comments');
   const comment = String(text || '').trim();
   if (comment.length < 3) throw new HttpError(400, 'Comment is required');
   if (comment.length > 5000) throw new HttpError(400, 'Comment must be 5,000 characters or fewer');
   const row = await getComplaintEntity(id);
-  if (!row) throw new HttpError(404, 'Complaint not found');
+  assertCanView(user, row);
+  if (!['ADMIN', 'DEPARTMENT_HEAD', 'STAFF'].includes(user.role)) throw new HttpError(403, 'Only workflow staff can add updates');
   await query('INSERT INTO complaint_comments (complaint_id, user_id, comment) VALUES (?, ?, ?)', [id, user.id, comment]);
   const stamp = isMysql() ? 'NOW()' : "datetime('now')";
   await query(`UPDATE complaints SET updated_at = ${stamp} WHERE id = ?`, [id]);
+  return getComplaintForUser(user, id);
+}
+
+async function listAssignableStaff(user, id) {
+  const row = await getComplaintEntity(id);
+  assertCanView(user, row);
+  if (!['ADMIN', 'DEPARTMENT_HEAD'].includes(user.role)) throw new HttpError(403, 'Only a department head can assign staff');
+  if (!row.department_id) return [];
+  const rows = await query(
+    `SELECT id, name, email, designation FROM staff_members
+     WHERE department_id = ? AND is_active = 1 AND is_department_head = 0 ORDER BY name`,
+    [row.department_id]
+  );
+  return rows;
+}
+
+async function assignStaff(user, id, staffId) {
+  const row = await getComplaintEntity(id);
+  assertCanView(user, row);
+  if (user.role !== 'DEPARTMENT_HEAD') throw new HttpError(403, 'Only the department head can assign an employee');
+  if (!row.department_id) throw new HttpError(400, 'Admin must assign a department first');
+  const staff = await queryOne(
+    `SELECT id, name FROM staff_members WHERE id = ? AND department_id = ?
+     AND is_active = 1 AND is_department_head = 0`,
+    [staffId, row.department_id]
+  );
+  if (!staff) throw new HttpError(400, 'Select an active employee from this department');
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(`UPDATE complaints SET assigned_staff_id = ?, status = 'IN_PROGRESS', updated_at = ${stamp} WHERE id = ?`, [staff.id, id]);
+  await query('INSERT INTO complaint_comments (complaint_id, user_id, comment) VALUES (?, ?, ?)', [id, user.id, `Assigned to ${staff.name} for action.`]);
   return getComplaintForUser(user, id);
 }
 
@@ -264,6 +322,8 @@ module.exports = {
   updatePriority,
   updateComplaint,
   addComment,
+  listAssignableStaff,
+  assignStaff,
   deleteComplaint,
   adminStats,
   listDepartments,

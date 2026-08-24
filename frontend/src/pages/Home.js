@@ -19,8 +19,9 @@ const faqs = [
 
 export default function Home() {
   const { isAuthenticated, role } = useAuth();
-  const primaryPath = isAuthenticated ? (role === 'ADMIN' ? '/admin' : '/complaints/new') : '/register';
-  const primaryLabel = isAuthenticated ? (role === 'ADMIN' ? 'Open admin workspace' : 'Create a complaint') : 'Create your account';
+  const isWorkflowStaff = role === 'DEPARTMENT_HEAD' || role === 'STAFF';
+  const primaryPath = isAuthenticated ? (role === 'ADMIN' ? '/admin' : (isWorkflowStaff ? '/dashboard' : '/complaints/new')) : '/register';
+  const primaryLabel = isAuthenticated ? (role === 'ADMIN' ? 'Open admin workspace' : (isWorkflowStaff ? 'Open workflow queue' : 'Create a complaint')) : 'Create your account';
 
   return (
     <div className="home-page">

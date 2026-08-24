@@ -10,6 +10,8 @@ export default function ComplaintDetail() {
   const { id } = useParams();
   const { role } = useAuth();
   const isAdmin = role === 'ADMIN';
+  const isHead = role === 'DEPARTMENT_HEAD';
+  const isStaff = role === 'STAFF';
   const [complaint, setComplaint] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -19,6 +21,8 @@ export default function ComplaintDetail() {
   const [comment, setComment] = useState('');
   const [departments, setDepartments] = useState([]);
   const [departmentId, setDepartmentId] = useState('');
+  const [assignees, setAssignees] = useState([]);
+  const [assigneeId, setAssigneeId] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -30,6 +34,7 @@ export default function ComplaintDetail() {
       setStatus(c.status);
       setPriority(c.priority);
       setDepartmentId(c.departmentId || '');
+      setAssigneeId(c.assignedStaffId || '');
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load complaint');
     } finally {
@@ -43,6 +48,13 @@ export default function ComplaintDetail() {
       complaintService.getDepartments().then((r) => setDepartments(r.data.data.departments || [])).catch(() => {});
     }
   }, [isAdmin]);
+  useEffect(() => {
+    if (isHead) {
+      complaintService.getAssignableStaff(id)
+        .then((response) => setAssignees(response.data.data.staff || []))
+        .catch(() => setAssignees([]));
+    }
+  }, [id, isHead]);
 
   const saveStatus = async () => {
     setBusy(true);
@@ -97,6 +109,19 @@ export default function ComplaintDetail() {
     }
   };
 
+  const saveAssignee = async () => {
+    setBusy(true);
+    try {
+      await complaintService.assignStaff(id, assigneeId);
+      toast.success('Complaint assigned to department employee.');
+      await load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Employee assignment failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openAttachment = async () => {
     try {
       if (/^https?:\/\//i.test(complaint.attachmentUrl)) {
@@ -140,6 +165,8 @@ export default function ComplaintDetail() {
             <Col md={6}><strong>Created:</strong> {formatDate(complaint.createdAt)}</Col>
             <Col md={6}><strong>Updated:</strong> {formatDate(complaint.updatedAt)}</Col>
             {complaint.userName && <Col md={6}><strong>Submitted by:</strong> {complaint.userName}</Col>}
+            {complaint.departmentHeadName && <Col md={6}><strong>Department head:</strong> {complaint.departmentHeadName}</Col>}
+            <Col md={6}><strong>Assigned employee:</strong> {complaint.assignedStaffName || 'Awaiting department assignment'}</Col>
           </Row>
           <p className="mb-2">{complaint.description}</p>
           {complaint.attachmentUrl && (
@@ -148,33 +175,41 @@ export default function ComplaintDetail() {
         </Card.Body>
       </Card>
 
-      {isAdmin && (
+      {(isAdmin || isHead || isStaff) && (
         <Card className="border-0 shadow-sm mb-3">
           <Card.Body>
-            <h5 className="fw-bold">Admin actions</h5>
+            <h5 className="fw-bold">Workflow actions</h5>
             <Row className="g-3 align-items-end">
-              <Col md={4}>
+              <Col md={isAdmin ? 4 : 6}>
                 <Form.Label>Status</Form.Label>
                 <Form.Select value={status} onChange={(e) => setStatus(e.target.value)}>
-                  {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                  {(isStaff ? [...new Set([complaint.status, 'IN_PROGRESS', 'RESOLVED'])] : STATUSES).map((s) => <option key={s}>{s}</option>)}
                 </Form.Select>
                 <Button className="mt-2" size="sm" disabled={busy} onClick={saveStatus}>Save status</Button>
               </Col>
-              <Col md={4}>
+              {isAdmin && <Col md={4}>
                 <Form.Label>Priority</Form.Label>
                 <Form.Select value={priority} onChange={(e) => setPriority(e.target.value)}>
                   {PRIORITIES.map((s) => <option key={s}>{s}</option>)}
                 </Form.Select>
                 <Button className="mt-2" size="sm" disabled={busy} onClick={savePriority}>Save priority</Button>
-              </Col>
-              <Col md={4}>
+              </Col>}
+              {isAdmin && <Col md={4}>
                 <Form.Label>Department</Form.Label>
                 <Form.Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
                   <option value="">Unassigned</option>
                   {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </Form.Select>
                 <Button className="mt-2" size="sm" disabled={busy} onClick={saveDepartment}>Save department</Button>
-              </Col>
+              </Col>}
+              {isHead && <Col md={6}>
+                <Form.Label>Assign department employee</Form.Label>
+                <Form.Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+                  <option value="">Select an employee</option>
+                  {assignees.map((member) => <option key={member.id} value={member.id}>{member.name} — {member.designation}</option>)}
+                </Form.Select>
+                <Button className="mt-2" size="sm" disabled={busy || !assigneeId} onClick={saveAssignee}>Assign employee</Button>
+              </Col>}
             </Row>
             <Form.Group className="mt-3">
               <Form.Label>Add comment</Form.Label>

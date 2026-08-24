@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 
 const DEMOS = [
   ['Admin', 'admin@egrievance.test'],
+  ['IT Department Head', 'staff1@egrievance.test'],
+  ['IT Employee', 'staff2@egrievance.test'],
   ['User 1', 'user1@egrievance.test'],
   ['User 2', 'user2@egrievance.test'],
   ['User 3', 'user3@egrievance.test']
@@ -43,7 +45,7 @@ export default function Login() {
             <Card className="shadow border-0">
               <Card.Body className="p-4 p-md-5">
                 <h3 className="fw-bold" style={{ color: '#0b3d91' }}>Sign in</h3>
-                <p className="text-muted">Users and administrators use this page.</p>
+                <p className="text-muted">Users, administrators, department heads, and staff use this page.</p>
                 {error && <Alert variant="danger">{error}</Alert>}
                 <Form onSubmit={submit}>
                   <Form.Group className="mb-3">

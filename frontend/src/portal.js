@@ -18,6 +18,8 @@ export function priorityVariant(p) {
 export function roleName(role) {
   if (role === 'ADMIN') return 'Admin';
   if (role === 'USER') return 'User';
+  if (role === 'DEPARTMENT_HEAD') return 'Department Head';
+  if (role === 'STAFF') return 'Department Staff';
   return role || '';
 }
 

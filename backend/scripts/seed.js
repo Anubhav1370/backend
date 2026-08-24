@@ -97,21 +97,33 @@ async function seed() {
     ]
   };
   let staffIndex = 1;
+  const staffIdsByDepartment = {};
   for (const [departmentCode, staffMembers] of Object.entries(staffByDepartment)) {
-    for (const [name, designation] of staffMembers) {
-      await query(
+    staffIdsByDepartment[departmentCode] = [];
+    for (let position = 0; position < staffMembers.length; position += 1) {
+      const [name, designation] = staffMembers[position];
+      const email = `staff${staffIndex}@egrievance.test`;
+      const role = position === 0 ? 'DEPARTMENT_HEAD' : 'STAFF';
+      const account = await query(
+        'INSERT INTO users (name, email, password, role, department_id) VALUES (?, ?, ?, ?, ?)',
+        [name, email, passwordHash, role, byCode[departmentCode].id]
+      );
+      const staffRecord = await query(
         `INSERT INTO staff_members
-          (department_id, name, email, designation, phone, is_active)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+          (department_id, user_id, name, email, designation, phone, is_active, is_department_head)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           byCode[departmentCode].id,
+          account.insertId,
           name,
-          `staff${staffIndex}@egrievance.test`,
+          email,
           designation,
           `+91 98765 ${String(40000 + staffIndex).slice(-5)}`,
-          staffIndex === 24 ? 0 : 1
+          staffIndex === 28 ? 0 : 1,
+          position === 0 ? 1 : 0
         ]
       );
+      staffIdsByDepartment[departmentCode].push(staffRecord.insertId);
       staffIndex += 1;
     }
   }
@@ -146,14 +158,19 @@ async function seed() {
     const complaintNumber = `GRV-${year}-${String(index + 1).padStart(5, '0')}`;
     const createdAt = sqlDate(daysAgo, 9 + (index % 5));
     const updatedAt = sqlDate(Math.max(0, daysAgo - 2), 14);
+    const departmentStaff = departmentCode ? staffIdsByDepartment[departmentCode] : null;
+    const assignedStaffId = departmentStaff && status !== 'OPEN'
+      ? departmentStaff[1 + (index % Math.max(1, departmentStaff.length - 1))]
+      : null;
     await query(
       `INSERT INTO complaints
-        (complaint_number, user_id, department_id, title, description, category, priority, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (complaint_number, user_id, department_id, assigned_staff_id, title, description, category, priority, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         complaintNumber,
         users[email].id,
         departmentCode ? byCode[departmentCode].id : null,
+        assignedStaffId,
         title,
         description,
         category,
@@ -187,7 +204,7 @@ async function seed() {
   }
 
   console.log('Full demo seed complete.');
-  console.log('Accounts: 1 ADMIN + 10 USERS');
+  console.log('Accounts: 1 ADMIN + 10 USERS + 7 DEPARTMENT_HEAD + 21 STAFF');
   console.log('Department staff: 28 across 7 departments');
   console.log('Complaints: 15 with mixed assignment, priority, category, and status');
   console.log(`Demo password for all login accounts: ${DEMO_PASSWORD}`);

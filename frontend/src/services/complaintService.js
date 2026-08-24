@@ -28,6 +28,14 @@ export function addComment(id, comment) {
   return API.post(`/complaints/${id}/comments`, { comment });
 }
 
+export function getAssignableStaff(id) {
+  return API.get(`/complaints/${id}/assignees`);
+}
+
+export function assignStaff(id, staffId) {
+  return API.put(`/complaints/${id}/assignee`, { staff_id: staffId });
+}
+
 export function updateComplaint(id, body) {
   return API.put(`/complaints/${id}`, body);
 }

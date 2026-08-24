@@ -8,7 +8,9 @@ const emptyForm = {
   email: '',
   designation: '',
   phone: '',
-  department_id: ''
+  department_id: '',
+  password: 'Demo@123',
+  is_department_head: false
 };
 
 export default function StaffDirectory({ departments }) {
@@ -70,7 +72,7 @@ export default function StaffDirectory({ departments }) {
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
           <div>
             <h5 className="fw-bold mb-1">Department &amp; administrative staff</h5>
-            <p className="text-muted small mb-0">Maintain the internal employee directory. Directory records do not grant portal login access.</p>
+            <p className="text-muted small mb-0">Every new staff record receives a portal login. Department heads receive and assign their department queue.</p>
           </div>
           <Button onClick={() => setShowForm((value) => !value)}>{showForm ? 'Cancel' : 'Add staff member'}</Button>
         </div>
@@ -103,6 +105,13 @@ export default function StaffDirectory({ departments }) {
                 <Form.Label>Phone (optional)</Form.Label>
                 <Form.Control value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
               </Col>
+              <Col md={6} lg={3}>
+                <Form.Label>Temporary password</Form.Label>
+                <Form.Control required minLength={6} type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
+              </Col>
+              <Col md={6} lg={3} className="d-flex align-items-end">
+                <Form.Check type="switch" label="Department head" checked={form.is_department_head} onChange={(event) => setForm({ ...form, is_department_head: event.target.checked })} />
+              </Col>
               <Col md={6} lg={3} className="d-flex align-items-end">
                 <Button type="submit" disabled={saving}>{saving ? 'Adding staff...' : 'Save staff member'}</Button>
               </Col>
@@ -130,15 +139,15 @@ export default function StaffDirectory({ departments }) {
           <p className="text-muted mb-0">No staff members found.</p>
         ) : (
           <Table responsive hover size="sm" className="align-middle">
-            <thead><tr><th>Name</th><th>Designation</th><th>Department</th><th>Email</th><th>Phone</th><th>Status</th><th /></tr></thead>
+            <thead><tr><th>Name</th><th>Role</th><th>Designation</th><th>Department</th><th>Email / login</th><th>Status</th><th /></tr></thead>
             <tbody>
               {staff.map((member) => (
                 <tr key={member.id}>
                   <td className="fw-semibold">{member.name}</td>
+                  <td><Badge bg={member.isDepartmentHead ? 'primary' : 'info'}>{member.isDepartmentHead ? 'HEAD' : 'STAFF'}</Badge></td>
                   <td>{member.designation}</td>
                   <td>{member.departmentName}</td>
                   <td><a href={`mailto:${member.email}`}>{member.email}</a></td>
-                  <td>{member.phone || '—'}</td>
                   <td><Badge bg={member.isActive ? 'success' : 'secondary'}>{member.isActive ? 'ACTIVE' : 'INACTIVE'}</Badge></td>
                   <td><Button size="sm" variant={member.isActive ? 'outline-danger' : 'outline-success'} onClick={() => toggleActive(member)}>{member.isActive ? 'Deactivate' : 'Activate'}</Button></td>
                 </tr>

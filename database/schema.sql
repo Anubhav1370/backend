@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(100) NOT NULL,
   email VARCHAR(190) NOT NULL,
   password VARCHAR(255) NOT NULL,
-  role ENUM('USER', 'ADMIN') NOT NULL DEFAULT 'USER',
+  role ENUM('USER', 'ADMIN', 'DEPARTMENT_HEAD', 'STAFF') NOT NULL DEFAULT 'USER',
   department_id INT UNSIGNED NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -40,21 +40,26 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS staff_members (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   department_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NULL,
   name VARCHAR(100) NOT NULL,
   email VARCHAR(190) NOT NULL,
   designation VARCHAR(100) NOT NULL,
   phone VARCHAR(30) NULL,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_department_head BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_staff_email (email),
+  UNIQUE KEY uq_staff_user_id (user_id),
   KEY idx_staff_department_id (department_id),
   KEY idx_staff_is_active (is_active),
   CONSTRAINT fk_staff_department
     FOREIGN KEY (department_id) REFERENCES departments(id)
     ON UPDATE CASCADE
-    ON DELETE RESTRICT
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_staff_user FOREIGN KEY (user_id) REFERENCES users(id)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS complaints (
@@ -62,6 +67,7 @@ CREATE TABLE IF NOT EXISTS complaints (
   complaint_number VARCHAR(24) NOT NULL,
   user_id INT UNSIGNED NOT NULL,
   department_id INT UNSIGNED NULL,
+  assigned_staff_id INT UNSIGNED NULL,
   title VARCHAR(200) NOT NULL,
   description TEXT NOT NULL,
   category ENUM('Technical','Billing','Account','Service','Academic','Infrastructure','Other') NOT NULL,
@@ -74,6 +80,7 @@ CREATE TABLE IF NOT EXISTS complaints (
   UNIQUE KEY uq_complaints_number (complaint_number),
   KEY idx_complaints_user_id (user_id),
   KEY idx_complaints_department_id (department_id),
+  KEY idx_complaints_assigned_staff_id (assigned_staff_id),
   KEY idx_complaints_status (status),
   KEY idx_complaints_priority (priority),
   KEY idx_complaints_category (category),
@@ -84,7 +91,9 @@ CREATE TABLE IF NOT EXISTS complaints (
   CONSTRAINT fk_complaints_department
     FOREIGN KEY (department_id) REFERENCES departments(id)
     ON UPDATE CASCADE
-    ON DELETE SET NULL
+    ON DELETE SET NULL,
+  CONSTRAINT fk_complaints_assigned_staff FOREIGN KEY (assigned_staff_id) REFERENCES staff_members(id)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS complaint_comments (

@@ -27,10 +27,16 @@ function verifyToken(req, res, next) {
 async function attachUser(req, res, next) {
   try {
     const user = await queryOne(
-      'SELECT id, name, email, role, department_id, created_at FROM users WHERE id = ?',
+      `SELECT u.id, u.name, u.email, u.role, u.department_id, u.created_at,
+        s.is_active AS staff_is_active, d.name AS department_name
+       FROM users u LEFT JOIN staff_members s ON s.user_id = u.id
+       LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = ?`,
       [req.auth.id]
     );
     if (!user) return fail(res, 'User not found. Please login again.', 401);
+    if (['STAFF', 'DEPARTMENT_HEAD'].includes(user.role) && !user.staff_is_active) {
+      return fail(res, 'This staff account is inactive. Contact an administrator.', 403);
+    }
     req.user = user;
     next();
   } catch (err) {

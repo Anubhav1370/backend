@@ -28,6 +28,8 @@ export default function Navbar() {
             )}
             {isAuthenticated && <Nav.Link as={Link} to="/dashboard">Dashboard</Nav.Link>}
             {role === 'ADMIN' && <Nav.Link as={Link} to="/admin">Admin</Nav.Link>}
+            {role === 'DEPARTMENT_HEAD' && <Nav.Link as={Link} to="/dashboard">Department Queue</Nav.Link>}
+            {role === 'STAFF' && <Nav.Link as={Link} to="/dashboard">My Assignments</Nav.Link>}
           </Nav>
           <Nav>
             {isAuthenticated ? (

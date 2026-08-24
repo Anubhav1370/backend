@@ -1,7 +1,7 @@
 const CATEGORIES = ['Technical', 'Billing', 'Account', 'Service', 'Academic', 'Infrastructure', 'Other'];
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'];
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
-const ROLES = { USER: 'USER', ADMIN: 'ADMIN' };
+const ROLES = { USER: 'USER', ADMIN: 'ADMIN', DEPARTMENT_HEAD: 'DEPARTMENT_HEAD', STAFF: 'STAFF' };
 
 const DEPARTMENTS = [
   { name: 'Computer Science / IT', code: 'IT' },

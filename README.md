@@ -5,12 +5,14 @@ Web portal for users to file and track complaints and for administrators to mana
 ## Features
 
 - User registration and JWT login/logout
-- Role-based access: **USER** and **ADMIN**
+- Role-based access: **USER**, **ADMIN**, **DEPARTMENT_HEAD**, and **STAFF**
 - Create complaints with category, priority, optional department and attachment
 - Unique complaint numbers (`GRV-2026-00001`)
 - User dashboard with filters (status, priority, category, department)
 - Admin dashboard with live statistics and search/filters
 - Admin-managed department staff directory with activate/deactivate controls
+- Operational routing: admin → department head → assigned department employee
+- Department queue for heads and personal work queue for employees
 - Status workflow: OPEN → IN_PROGRESS → RESOLVED → CLOSED
 - Priority: LOW, MEDIUM, HIGH
 - Administrator comments stored in `complaint_comments`
@@ -62,6 +64,8 @@ Relationships:
 - users 1 → many complaints
 - departments 1 → many complaints
 - departments 1 → many staff_members
+- users 1 → optional staff_members login profile
+- complaints many → optional assigned staff_member
 - complaints 1 → many complaint_comments
 - users 1 → many complaint_comments
 
@@ -87,6 +91,8 @@ See `database/schema.sql` for keys, foreign keys, and indexes.
 | Admin statistics | No | Yes |
 | View and maintain department staff | No | Yes |
 
+Department heads can only view complaints routed to their department and assign active employees from that department. Staff can only view their own assignments, post progress updates, and move work to `IN_PROGRESS` or `RESOLVED`. The admin retains global routing and closure control.
+
 ## API documentation
 
 | Method | Path | Who | Notes |
@@ -108,6 +114,8 @@ See `database/schema.sql` for keys, foreign keys, and indexes.
 | GET | `/api/admin/staff` | ADMIN | search/filter staff directory |
 | POST | `/api/admin/staff` | ADMIN | create a staff directory record |
 | PATCH | `/api/admin/staff/:id` | ADMIN | activate/deactivate a staff member |
+| GET | `/api/complaints/:id/assignees` | ADMIN/DEPARTMENT_HEAD | eligible employees in complaint department |
+| PUT | `/api/complaints/:id/assignee` | DEPARTMENT_HEAD | assign employee and start work |
 
 Query filters: `status`, `priority`, `category`, `department_id`, `q`.
 
@@ -118,7 +126,7 @@ Query filters: `status`, `priority`, `category`, `department_id`, `q`.
 3. Copy `.env.example` to `backend/.env` and set `JWT_SECRET` and DB settings.
 4. On Windows, run `start-all.bat` for dependency installation, sample data, and both development servers.
 
-To rebuild the complete presentation dataset at any time, run `npm run seed:demo` from `backend/`. This intentionally replaces local demo records with 1 admin, 10 users, 28 department staff, 15 complaints, and their timeline comments.
+To rebuild the complete presentation dataset at any time, run `npm run seed:demo` from `backend/`. This intentionally replaces local demo records with 1 admin, 10 users, 7 department-head accounts, 21 employee accounts, 15 complaints, assignments, and timeline comments.
 
 ## Environment variables
 
@@ -144,8 +152,10 @@ Password for all seeded accounts: `Demo@123`
 | --- | --- |
 | ADMIN | admin@egrievance.test |
 | USER | user1@egrievance.test through user10@egrievance.test |
+| DEPARTMENT_HEAD | staff1, staff5, staff9, staff13, staff17, staff21, staff25 `@egrievance.test` |
+| STAFF | all remaining staff1–staff28 accounts |
 
-The 15 seeded complaints cover every status, all priority levels, several categories, assigned departments, and three intentionally unassigned requests. Staff directory records are operational contacts and do not create login accounts.
+The 15 seeded complaints cover every status, all priority levels, several categories, department queues, employee assignments, and intentionally unassigned requests. Every active staff directory entry has a real login account.
 
 ## Running backend
 
