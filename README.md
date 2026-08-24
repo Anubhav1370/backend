@@ -190,7 +190,8 @@ App: http://localhost:3000
 
 ## AI prompt
 
-`ai-prompt/complaint-analysis.md` — reusable JSON classification prompt plus five worked examples.
+- `ai-prompt/complaint-analysis.md` — reusable JSON classification prompt plus five worked examples.
+- `ai-prompt/master-development-prompt.md` — complete master prompt used to guide the portal's incremental development and final quality audit.
 
 ## Screenshots
 
