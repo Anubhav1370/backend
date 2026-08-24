@@ -134,7 +134,7 @@ export default function AdminDashboard() {
                     <td><Badge bg={statusVariant(c.status)}>{STATUS_LABEL(c.status)}</Badge></td>
                     <td className="small">{formatDate(c.createdAt)}</td>
                     <td className="small">{formatDate(c.updatedAt)}</td>
-                    <td><Button as={Link} size="sm" to={`/admin/complaints/${c.id}`} onClick={(event) => event.stopPropagation()}>View details</Button></td>
+                    <td><Button as={Link} size="sm" to={`/admin/complaints/${c.id}`} onClick={(event) => event.stopPropagation()}>Manage</Button></td>
                   </tr>
                 ))}
               </tbody>
