@@ -209,7 +209,6 @@ code {
 .home-faq .accordion-button { padding: 1.25rem 0.25rem; font-weight: 600; color: #1d2c43; box-shadow: none; }
 .home-faq .accordion-button:not(.collapsed) { background: transparent; color: #0b4e9d; }
 .home-faq .accordion-body { padding: 0 0.25rem 1.25rem; color: #657085; }
-.home-cta { color: #fff; background: linear-gradient(125deg, #0b3d91, #087da4); }
 .staff-form-panel { background: #f5f8fc; border: 1px solid #e0e8f0; border-radius: 0.8rem; padding: 1rem; }
 
 @media (max-width: 767px) {

@@ -104,7 +104,6 @@ export default function Home() {
               <div className="section-kicker">Frequently asked questions</div>
               <h2 className="section-title">Helpful answers before you submit.</h2>
               <p className="text-muted">Still unsure? Sign in and create a clear request. An administrator can correct the department and provide updates.</p>
-              <Button as={Link} to={primaryPath} variant="primary">{primaryLabel}</Button>
             </Col>
             <Col lg={7}>
               <Accordion flush className="home-faq">
@@ -120,13 +119,6 @@ export default function Home() {
         </Container>
       </section>
 
-      <section className="home-cta py-5">
-        <Container className="py-4 text-center">
-          <h2 className="fw-bold">Ready to raise a request?</h2>
-          <p className="mb-4">Create it in minutes and follow every update from your dashboard.</p>
-          <Button as={Link} to={primaryPath} variant="light" size="lg" className="px-4 fw-semibold">{primaryLabel}</Button>
-        </Container>
-      </section>
     </div>
   );
 }
