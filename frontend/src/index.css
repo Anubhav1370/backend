@@ -210,6 +210,9 @@ code {
 .home-faq .accordion-button:not(.collapsed) { background: transparent; color: #0b4e9d; }
 .home-faq .accordion-body { padding: 0 0.25rem 1.25rem; color: #657085; }
 .staff-form-panel { background: #f5f8fc; border: 1px solid #e0e8f0; border-radius: 0.8rem; padding: 1rem; }
+.complaint-row-clickable { cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.complaint-row-clickable:hover > * { background-color: #edf5ff !important; }
+.complaint-row-clickable:focus { outline: 3px solid rgba(13, 110, 253, 0.35); outline-offset: -3px; }
 
 @media (max-width: 767px) {
   .home-hero-title { font-size: 2.75rem; }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Container, Row, Col, Card, Table, Badge, Button, Form, Spinner, Alert } from 'react-bootstrap';
 import * as complaintService from '../services/complaintService';
 import StaffDirectory from '../components/StaffDirectory';
@@ -19,6 +19,7 @@ function Stat({ label, value, tone }) {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [complaints, setComplaints] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -94,6 +95,8 @@ export default function AdminDashboard() {
           ) : complaints.length === 0 ? (
             <p className="text-muted mb-0">No complaints found.</p>
           ) : (
+            <>
+            <div className="small text-muted mb-2">Click any complaint row to open its description and complete details.</div>
             <Table responsive hover size="sm">
               <thead>
                 <tr>
@@ -111,7 +114,17 @@ export default function AdminDashboard() {
               </thead>
               <tbody>
                 {complaints.map((c) => (
-                  <tr key={c.id}>
+                  <tr
+                    key={c.id}
+                    className="complaint-row-clickable"
+                    role="link"
+                    tabIndex={0}
+                    title="Open complaint details"
+                    onClick={() => navigate(`/admin/complaints/${c.id}`)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') navigate(`/admin/complaints/${c.id}`);
+                    }}
+                  >
                     <td>{c.complaintNumber}</td>
                     <td>{c.title}</td>
                     <td>{c.userName}</td>
@@ -121,11 +134,12 @@ export default function AdminDashboard() {
                     <td><Badge bg={statusVariant(c.status)}>{STATUS_LABEL(c.status)}</Badge></td>
                     <td className="small">{formatDate(c.createdAt)}</td>
                     <td className="small">{formatDate(c.updatedAt)}</td>
-                    <td><Button as={Link} size="sm" to={`/admin/complaints/${c.id}`}>Manage</Button></td>
+                    <td><Button as={Link} size="sm" to={`/admin/complaints/${c.id}`} onClick={(event) => event.stopPropagation()}>View details</Button></td>
                   </tr>
                 ))}
               </tbody>
             </Table>
+            </>
           )}
         </Card.Body>
       </Card>

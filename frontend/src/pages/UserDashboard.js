@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Container, Card, Table, Badge, Button, Form, Spinner, Alert } from 'react-bootstrap';
 import * as complaintService from '../services/complaintService';
 import { STATUS_LABEL, statusVariant, priorityVariant, formatDate, STATUSES, PRIORITIES, CATEGORIES } from '../portal';
 
 export default function UserDashboard() {
+  const navigate = useNavigate();
   const [complaints, setComplaints] = useState([]);
   const [filters, setFilters] = useState({ status: '', priority: '', category: '', department_id: '' });
   const [departments, setDepartments] = useState([]);
@@ -70,6 +71,8 @@ export default function UserDashboard() {
               <Button as={Link} to="/complaints/new" style={{ background: '#0b3d91', border: 0 }}>Create Complaint</Button>
             </div>
           ) : (
+            <>
+            <div className="small text-muted mb-2">Click any complaint row to view its description and updates.</div>
             <Table responsive hover>
               <thead>
                 <tr>
@@ -85,7 +88,17 @@ export default function UserDashboard() {
               </thead>
               <tbody>
                 {complaints.map((c) => (
-                  <tr key={c.id}>
+                  <tr
+                    key={c.id}
+                    className="complaint-row-clickable"
+                    role="link"
+                    tabIndex={0}
+                    title="Open complaint details"
+                    onClick={() => navigate(`/complaints/${c.id}`)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') navigate(`/complaints/${c.id}`);
+                    }}
+                  >
                     <td>{c.complaintNumber}</td>
                     <td>{c.title}</td>
                     <td>{c.category}</td>
@@ -93,11 +106,12 @@ export default function UserDashboard() {
                     <td><Badge bg={statusVariant(c.status)}>{STATUS_LABEL(c.status)}</Badge></td>
                     <td className="small">{formatDate(c.createdAt)}</td>
                     <td className="small">{formatDate(c.updatedAt)}</td>
-                    <td><Button as={Link} size="sm" to={`/complaints/${c.id}`}>View</Button></td>
+                    <td><Button as={Link} size="sm" to={`/complaints/${c.id}`} onClick={(event) => event.stopPropagation()}>View details</Button></td>
                   </tr>
                 ))}
               </tbody>
             </Table>
+            </>
           )}
         </Card.Body>
       </Card>
