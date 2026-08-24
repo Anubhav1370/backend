@@ -1,6 +1,10 @@
 # Complaint & Service Request Management Portal
 
-Web portal for users to file and track complaints and for administrators to manage the full resolution workflow. The repository includes realistic demo data, a zero-setup SQLite database, and an optional MySQL configuration.
+## Project overview
+
+The Complaint & Service Request Management Portal is a full-stack web application for submitting, routing, tracking, and resolving institutional complaints. Users can raise and monitor requests, administrators route them to the correct department, department heads assign employees, and assigned staff provide progress updates through a protected workflow.
+
+The project connects a React frontend to an Express REST API and relational database. It includes realistic demonstration data, JWT-based authorization, protected attachments, SQL documentation, a zero-setup SQLite development database, and an optional MySQL 8 configuration. It is designed to be easy to run, demonstrate, and explain during a technical interview.
 
 ## Features
 
@@ -219,6 +223,18 @@ App: http://localhost:3000
 
 Additional walkthrough screenshots are available in the `screenshots/` directory.
 
-## AI/Vibe coding tools used
+## AI tools used
 
-Developed in Cursor with an AI coding assistant. The runtime application does not call a paid AI API.
+**OpenAI Codex** was used as an AI-assisted development partner for this project. Codex helped with:
+
+- inspecting and understanding the original codebase;
+- planning the relational architecture and role-based workflow;
+- implementing and refactoring frontend, backend, database, and seed-data changes;
+- diagnosing runtime, authorization, and integration problems;
+- running syntax checks, production builds, API tests, and end-to-end workflow verification;
+- improving the README, API documentation, setup instructions, and GitHub deliverable;
+- reviewing the repository for generated files, secrets, duplicate code, and unnecessary artifacts.
+
+The implementation was developed iteratively and verified against the running application. Codex accelerated development, but the repository remains a conventional React, Express, and SQL project that can be understood, run, and maintained without an AI service.
+
+The runtime portal does **not** call OpenAI, Codex, or any paid AI API. The files in `ai-prompt/` are documentation and reusable prompt artifacts only; they do not introduce an external runtime dependency.
