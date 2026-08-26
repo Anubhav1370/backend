@@ -13,6 +13,7 @@ The project connects a React frontend to an Express REST API and relational data
 - Create complaints with category, priority, optional department and attachment
 - Unique complaint numbers (`GRV-2026-00001`)
 - User dashboard with filters (status, priority, category, department)
+- Requesters can edit only their own complaint title and description while it is OPEN or IN_PROGRESS
 - Admin dashboard with live statistics and search/filters
 - Admin-managed department staff directory with activate/deactivate controls
 - Operational routing: admin → department head → assigned department employee
@@ -90,6 +91,7 @@ See `database/schema.sql` for keys, foreign keys, and indexes.
 | Create complaint | Yes | Yes |
 | List own complaints | Yes | Yes (sees all) |
 | View another user's complaint | No (403) | Yes |
+| Edit title / description | Own active complaint only | Yes |
 | Change status / priority | No | Yes |
 | Add comments | No | Yes |
 | Admin statistics | No | Yes |
@@ -109,6 +111,7 @@ Department heads can only view complaints routed to their department and assign 
 | GET | `/api/complaints` | Auth | USER = own rows; query filters |
 | POST | `/api/complaints` | Auth | multipart optional |
 | GET | `/api/complaints/:id` | Auth | ownership check |
+| PATCH | `/api/complaints/:id/content` | USER | own OPEN/IN_PROGRESS complaint; title/description only |
 | PUT | `/api/complaints/:id` | ADMIN | |
 | DELETE | `/api/complaints/:id` | Auth | USER only if OPEN |
 | PUT | `/api/complaints/:id/status` | ADMIN | |

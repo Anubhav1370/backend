@@ -242,6 +242,45 @@ async function updateComplaint(user, id, body) {
   return getComplaintForUser(user, id);
 }
 
+async function updateOwnContent(user, id, body = {}) {
+  if (user.role !== 'USER') {
+    throw new HttpError(403, 'Only the complaint requester can edit complaint content');
+  }
+
+  const allowedFields = new Set(['title', 'description']);
+  const receivedFields = Object.keys(body || {});
+  if (receivedFields.length === 0) {
+    throw new HttpError(400, 'Provide a title or description to update');
+  }
+  if (receivedFields.some((field) => !allowedFields.has(field))) {
+    throw new HttpError(400, 'Users may only edit the complaint title and description');
+  }
+
+  const row = await getComplaintEntity(id);
+  assertCanView(user, row);
+  if (!['OPEN', 'IN_PROGRESS'].includes(row.status)) {
+    throw new HttpError(403, 'Complaint content cannot be edited after it is resolved or closed');
+  }
+
+  const title = body.title != null ? String(body.title).trim() : row.title;
+  const description = body.description != null ? String(body.description).trim() : row.description;
+  if (!title) throw new HttpError(400, 'Title is required');
+  if (!description) throw new HttpError(400, 'Description is required');
+  if (title.length > 200) throw new HttpError(400, 'Title must be 200 characters or fewer');
+  if (description.length > 10000) throw new HttpError(400, 'Description must be 10,000 characters or fewer');
+
+  const stamp = isMysql() ? 'NOW()' : "datetime('now')";
+  await query(
+    `UPDATE complaints SET title = ?, description = ?, updated_at = ${stamp} WHERE id = ?`,
+    [title, description, id]
+  );
+  await query(
+    'INSERT INTO complaint_comments (complaint_id, user_id, comment) VALUES (?, ?, ?)',
+    [id, user.id, 'Complaint title and description were updated by the requester.']
+  );
+  return getComplaintForUser(user, id);
+}
+
 async function addComment(user, id, text) {
   const comment = String(text || '').trim();
   if (comment.length < 3) throw new HttpError(400, 'Comment is required');
@@ -333,6 +372,7 @@ module.exports = {
   updateStatus,
   updatePriority,
   updateComplaint,
+  updateOwnContent,
   addComment,
   listAssignableStaff,
   assignStaff,

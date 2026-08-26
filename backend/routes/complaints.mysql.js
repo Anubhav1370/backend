@@ -13,6 +13,7 @@ router.post('/', ctrl.upload.single('attachment'), ctrl.create);
 router.get('/:id/assignees', requireRole('ADMIN', 'DEPARTMENT_HEAD'), ctrl.assignableStaff);
 router.put('/:id/assignee', requireRole('DEPARTMENT_HEAD'), ctrl.assignStaff);
 router.get('/:id/attachment', ctrl.getAttachment);
+router.patch('/:id/content', requireRole('USER'), ctrl.updateOwnContent);
 router.get('/:id', ctrl.getOne);
 router.put('/:id', requireRole('ADMIN'), ctrl.update);
 router.delete('/:id', ctrl.remove);

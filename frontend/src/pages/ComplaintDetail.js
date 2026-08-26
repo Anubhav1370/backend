@@ -12,6 +12,7 @@ export default function ComplaintDetail() {
   const isAdmin = role === 'ADMIN';
   const isHead = role === 'DEPARTMENT_HEAD';
   const isStaff = role === 'STAFF';
+  const isUser = role === 'USER';
   const [complaint, setComplaint] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -23,6 +24,9 @@ export default function ComplaintDetail() {
   const [departmentId, setDepartmentId] = useState('');
   const [assignees, setAssignees] = useState([]);
   const [assigneeId, setAssigneeId] = useState('');
+  const [editingContent, setEditingContent] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -35,6 +39,8 @@ export default function ComplaintDetail() {
       setPriority(c.priority);
       setDepartmentId(c.departmentId || '');
       setAssigneeId(c.assignedStaffId || '');
+      setEditTitle(c.title);
+      setEditDescription(c.description);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load complaint');
     } finally {
@@ -125,6 +131,35 @@ export default function ComplaintDetail() {
     }
   };
 
+  const saveOwnContent = async () => {
+    setBusy(true);
+    try {
+      await complaintService.updateOwnContent(id, {
+        title: editTitle,
+        description: editDescription
+      });
+      setEditingContent(false);
+      toast.success('Complaint title and description updated successfully.');
+      await load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Complaint update failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startEditingContent = () => {
+    setEditTitle(complaint.title);
+    setEditDescription(complaint.description);
+    setEditingContent(true);
+  };
+
+  const cancelEditingContent = () => {
+    setEditTitle(complaint.title);
+    setEditDescription(complaint.description);
+    setEditingContent(false);
+  };
+
   const openAttachment = async () => {
     try {
       if (/^https?:\/\//i.test(complaint.attachmentUrl)) {
@@ -146,6 +181,8 @@ export default function ComplaintDetail() {
   if (error) {
     return <Container className="py-4"><Alert variant="danger">{error}</Alert><Link to="/dashboard">Back</Link></Container>;
   }
+
+  const canEditOwnContent = isUser && ['OPEN', 'IN_PROGRESS'].includes(complaint.status);
 
   return (
     <Container className="py-4" style={{ maxWidth: 900 }}>
@@ -171,9 +208,55 @@ export default function ComplaintDetail() {
             {complaint.departmentHeadName && <Col md={6}><strong>Department head:</strong> {complaint.departmentHeadName}</Col>}
             <Col md={6}><strong>Assigned employee:</strong> {complaint.assignedStaffName || 'Awaiting department assignment'}</Col>
           </Row>
-          <p className="mb-2">{complaint.description}</p>
+          {editingContent ? (
+            <div className="border-top pt-3 mt-3">
+              <Form.Group className="mb-3">
+                <Form.Label>Complaint title</Form.Label>
+                <Form.Control
+                  value={editTitle}
+                  maxLength={200}
+                  onChange={(event) => setEditTitle(event.target.value)}
+                />
+                <Form.Text className="text-muted">{editTitle.length}/200 characters</Form.Text>
+              </Form.Group>
+              <Form.Group className="mb-3">
+                <Form.Label>Description</Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={5}
+                  value={editDescription}
+                  maxLength={10000}
+                  onChange={(event) => setEditDescription(event.target.value)}
+                />
+              </Form.Group>
+              <div className="d-flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy || !editTitle.trim() || !editDescription.trim()}
+                  onClick={saveOwnContent}
+                >
+                  {busy ? 'Saving...' : 'Save changes'}
+                </Button>
+                <Button size="sm" variant="outline-secondary" disabled={busy} onClick={cancelEditingContent}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="mb-2">{complaint.description}</p>
+              {canEditOwnContent && (
+                <Button size="sm" variant="outline-primary" className="mt-2" onClick={startEditingContent}>
+                  Edit title &amp; description
+                </Button>
+              )}
+              {isUser && !canEditOwnContent && (
+                <Alert variant="secondary" className="py-2 mt-3 mb-0">
+                  Editing is locked because this complaint has been resolved or closed.
+                </Alert>
+              )}
+            </>
+          )}
           {complaint.attachmentUrl && (
-            <Button variant="link" className="p-0" onClick={openAttachment}>View attachment</Button>
+            <div><Button variant="link" className="p-0 mt-2" onClick={openAttachment}>View attachment</Button></div>
           )}
         </Card.Body>
       </Card>

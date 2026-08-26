@@ -40,6 +40,10 @@ export function updateComplaint(id, body) {
   return API.put(`/complaints/${id}`, body);
 }
 
+export function updateOwnContent(id, body) {
+  return API.patch(`/complaints/${id}/content`, body);
+}
+
 export function getDepartments() {
   return API.get('/departments');
 }

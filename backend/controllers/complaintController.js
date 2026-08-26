@@ -65,6 +65,11 @@ exports.update = asyncHandler(async (req, res) => {
   return ok(res, 'Complaint updated successfully', { complaint });
 });
 
+exports.updateOwnContent = asyncHandler(async (req, res) => {
+  const complaint = await complaintService.updateOwnContent(req.user, req.params.id, req.body);
+  return ok(res, 'Complaint title and description updated successfully', { complaint });
+});
+
 exports.updateStatus = asyncHandler(async (req, res) => {
   const complaint = await complaintService.updateStatus(req.user, req.params.id, String(req.body.status || '').toUpperCase());
   return ok(res, 'Complaint status updated successfully', { complaint });
