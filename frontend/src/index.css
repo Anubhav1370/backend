@@ -213,6 +213,10 @@ code {
 .complaint-row-clickable { cursor: pointer; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
 .complaint-row-clickable:hover > * { background-color: #edf5ff !important; }
 .complaint-row-clickable:focus { outline: 3px solid rgba(13, 110, 253, 0.35); outline-offset: -3px; }
+.routing-step { display: flex; align-items: center; gap: 0.75rem; min-height: 70px; padding: 0.85rem; border: 1px solid #dfe7f1; border-radius: 0.75rem; background: #f8fafc; }
+.routing-step-number { width: 2rem; height: 2rem; flex: 0 0 2rem; display: grid; place-items: center; border-radius: 50%; font-weight: 700; }
+.routing-step.complete .routing-step-number { color: #fff; background: #198754; }
+.routing-step.pending .routing-step-number { color: #73510d; background: #ffe69c; }
 
 @media (max-width: 767px) {
   .home-hero-title { font-size: 2.75rem; }

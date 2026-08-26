@@ -86,7 +86,10 @@ export default function ComplaintDetail() {
     setBusy(true);
     try {
       await complaintService.updateComplaint(id, { department_id: departmentId || null });
-      toast.success('Department updated successfully.');
+      const selectedDepartment = departments.find((item) => String(item.id) === String(departmentId));
+      toast.success(selectedDepartment
+        ? `Complaint routed to the ${selectedDepartment.name} department queue.`
+        : 'Complaint returned to the unassigned admin queue.');
       await load();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Department update failed');
@@ -172,6 +175,32 @@ export default function ComplaintDetail() {
           {complaint.attachmentUrl && (
             <Button variant="link" className="p-0" onClick={openAttachment}>View attachment</Button>
           )}
+        </Card.Body>
+      </Card>
+
+      <Card className="border-0 shadow-sm mb-3">
+        <Card.Body>
+          <h5 className="fw-bold mb-3">Routing workflow</h5>
+          <Row className="g-3 routing-workflow">
+            <Col md={4}>
+              <div className={`routing-step ${complaint.departmentName ? 'complete' : 'pending'}`}>
+                <div className="routing-step-number">1</div>
+                <div><strong>Department queue</strong><div className="small text-muted">{complaint.departmentName || 'Awaiting admin routing'}</div></div>
+              </div>
+            </Col>
+            <Col md={4}>
+              <div className={`routing-step ${complaint.departmentHeadName ? 'complete' : 'pending'}`}>
+                <div className="routing-step-number">2</div>
+                <div><strong>Department head</strong><div className="small text-muted">{complaint.departmentHeadName || 'Available after routing'}</div></div>
+              </div>
+            </Col>
+            <Col md={4}>
+              <div className={`routing-step ${complaint.assignedStaffName ? 'complete' : 'pending'}`}>
+                <div className="routing-step-number">3</div>
+                <div><strong>Assigned employee</strong><div className="small text-muted">{complaint.assignedStaffName || (complaint.departmentName ? 'Awaiting head assignment' : 'Not assigned')}</div></div>
+              </div>
+            </Col>
+          </Row>
         </Card.Body>
       </Card>
 

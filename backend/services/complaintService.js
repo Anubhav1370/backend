@@ -227,6 +227,18 @@ async function updateComplaint(user, id, body) {
       assigned_staff_id = ?, updated_at = ${stamp} WHERE id = ?`,
     [title, description, category, priority, status, departmentId, departmentChanged ? null : row.assigned_staff_id, id]
   );
+  if (departmentChanged) {
+    const department = departmentId
+      ? await queryOne('SELECT name FROM departments WHERE id = ?', [departmentId])
+      : null;
+    const routingUpdate = department
+      ? `Routed to the ${department.name} department queue for head review and employee assignment.`
+      : 'Returned to the unassigned administrator queue.';
+    await query(
+      'INSERT INTO complaint_comments (complaint_id, user_id, comment) VALUES (?, ?, ?)',
+      [id, user.id, routingUpdate]
+    );
+  }
   return getComplaintForUser(user, id);
 }
 

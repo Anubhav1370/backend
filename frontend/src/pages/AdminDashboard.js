@@ -105,6 +105,7 @@ export default function AdminDashboard() {
                   <th>User</th>
                   <th>Category</th>
                   <th>Department</th>
+                  <th>Assigned Employee</th>
                   <th>Priority</th>
                   <th>Status</th>
                   <th>Created</th>
@@ -130,6 +131,7 @@ export default function AdminDashboard() {
                     <td>{c.userName}</td>
                     <td>{c.category}</td>
                     <td>{c.departmentName || '—'}</td>
+                    <td>{c.assignedStaffName || (c.departmentName ? 'Awaiting head' : '—')}</td>
                     <td><Badge bg={priorityVariant(c.priority)}>{c.priority}</Badge></td>
                     <td><Badge bg={statusVariant(c.status)}>{STATUS_LABEL(c.status)}</Badge></td>
                     <td className="small">{formatDate(c.createdAt)}</td>
